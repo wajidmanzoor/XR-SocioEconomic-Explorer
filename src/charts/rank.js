@@ -33,8 +33,8 @@ export class Rank {
         r = { box: new T.Group(), y: this.first ? y : -H / 2 - this.step, w: 0 };
         r.bar = new T.Mesh(new T.BoxGeometry(1, 1, 0.12).translate(0.5, 0, 0), new T.MeshLambertMaterial());
         r.bar.scale.y = this.step * 0.72; r.bar.userData.iso = iso;
-        r.name = label(countries[iso].name, { height: Math.min(0.2, this.step * 0.98), align: 1 }); r.name.position.x = -0.05; r.name.userData.iso = iso;
-        r.val = label(" ", { height: Math.min(0.2, this.step * 0.98), align: -1, colour: "#fff0bd" });
+        r.name = label(countries[iso].name, { fixed: true, height: Math.min(0.2, this.step * 0.98), align: 1 }); r.name.position.x = -0.05; r.name.userData.iso = iso;
+        r.val = label(" ", { fixed: true, height: Math.min(0.2, this.step * 0.98), align: -1, colour: "#fff0bd" });
         r.box.add(r.bar, r.name, r.val); r.box.position.x = -W / 2 + 0.25; this.group.add(r.box);
         this.rows.set(iso, r);
       }

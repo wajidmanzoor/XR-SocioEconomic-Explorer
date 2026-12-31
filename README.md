@@ -6,11 +6,12 @@ A control room for world data. Choose up to four fields, regions, dates and a ch
 
 - 20 World Bank fields for 217 countries, 1960 to 2025
 - Up to six charts at once: globe, bar city, lines and ranking for one field; bubbles, paths, a two-way globe and mirror bars for two; a 3D bubble space for three or four
-- A library of 100 stories, short films in which six charts play together, with play, pause, slower and faster
+- A library of 100 stories, short films in which six charts play together (four on a phone, two at a time). Drag the play bar to any year, change the speed, or have the captions read aloud. Every event links to an article.
 - One timeline plays every chart, and pointing at a country lights it up in all of them
 - Exact values on hover, one sortable table, and links that reopen the same room
-
-**Planned:** a Research mode with downloads and citations, and hand and headset controls. An Enter VR button already appears on headsets, but only for looking around.
+- Choose a country to see the five most similar to it in the fields on show
+- Download the figures as CSV, with a ready-made citation and BibTeX
+- View in your room (Android phones with ARCore), a camera background on other phones, and VR headsets with a pointer and a control panel
 
 ## Run it
 
@@ -22,6 +23,8 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
+VR, room view and the camera only work on `https://` or `localhost`. To try them on an Android phone before publishing, connect it by USB, open `chrome://inspect/#devices` in Chrome on the computer, forward port 8000, and open http://localhost:8000 on the phone.
+
 ## Files
 
 ```
@@ -29,7 +32,10 @@ index.html             the page
 src/main.js            control desk, chart headings, linked highlighting
 src/scene.js           the stage: where charts stand, dragging, zooming, headset
 src/charts/            one file per chart type
-src/stories.js         story library and film player
+src/stories.js         story library, film player and play bar
+src/voice.js           reads captions aloud with the browser's own voices
+src/xr.js              room view, camera background, headset pointer and panel
+src/research.js        similar countries, CSV and citations
 src/data.js            loading, missing values, colour and height scales
 src/state.js           the visitor's choices, kept in the page address
 data/                  one file per field, the country list and the map
@@ -49,7 +55,7 @@ classic.html           the original chart, with click-to-hide fixed
 
 ## Stories
 
-To add one, add a line to `data/stories.json` with an `id`, a `title`, a `theme`, `places` (country codes), two `fields`, the years `from` and `to`, and its `beats` (a year and a sentence). Write only events and dates. The player reads every figure from the data.
+To add one, add a line to `data/stories.json` with an `id`, a `title`, a `theme`, `places` (country codes), two `fields`, the years `from` and `to`, and its `beats` (a `year`, a `text` and a `source`, which is the title of a Wikipedia article). `unconfirmed` marks a year that was not found in the article's title, summary or introduction. Write only events and dates. The player reads every figure from the data.
 
 The captions are a draft. A historian should check them before the site is promoted.
 

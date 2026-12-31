@@ -17,7 +17,8 @@ a{color:var(--glow)}
 
 #stage{position:fixed;inset:0;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
-.a-enter-vr,.a-enter-ar,.a-orientation-modal{display:none!important}
+/* A-Frame's own buttons and pop-ups. The motion-sensor one is not needed: nothing here uses those sensors. */
+.a-enter-vr,.a-enter-ar,.a-orientation-modal,.a-modal{display:none!important}
 #stage a-scene{width:100%;height:100%}
 #loading{position:fixed;inset:35% 0 auto;text-align:center;pointer-events:none;font-size:20px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--lit);color:var(--ink);padding:6px 11px 7px;border-radius:3px;max-width:250px;line-height:1.25}
@@ -182,15 +183,24 @@ body[data-room=story] #film{display:block;pointer-events:none}
 body[data-room=story] .card :is(button,.legend,p){display:none}
 body[data-room=story] .card h2{font-size:clamp(14px,1.25vw,19px)}
 #filmTitle{position:fixed;left:26px;top:16px;font-size:clamp(20px,2.2vw,30px)}
-#film .screen{position:fixed;left:0;right:0;bottom:78px;margin:auto;width:min(1080px,calc(100vw - 40px));min-height:112px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 28px;align-items:center}
+#dock{position:fixed;inset:auto 0 0;padding:0 26px 12px;pointer-events:none}
+#film .screen{margin:auto;width:min(1080px,100%);min-height:112px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 28px;align-items:center}
 #filmYear{font:500 clamp(44px,5.6vw,78px)/1 Jost,sans-serif;color:var(--lit)}
 #caption{margin:0;font-size:clamp(18px,1.65vw,23px);line-height:1.28;max-width:78ch}
-#figures{margin:7px 0 0;white-space:pre-wrap;color:var(--glow);font-size:17px}
+#source{display:inline-block;font-size:16px;padding:3px 0;pointer-events:auto}
+#figures{margin:4px 0 0;white-space:pre-wrap;color:var(--glow);font-size:17px}
 #after{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;pointer-events:auto}
-#reel{position:fixed;left:26px;right:26px;bottom:68px;height:4px;background:#2f4b46}
-#reel i{display:block;height:100%;width:0;background:var(--red)}
-#reel b{position:absolute;top:-4px;width:3px;height:12px;background:var(--panel)}
-#film .controls{position:fixed;left:26px;right:26px;bottom:12px;display:flex;gap:8px;align-items:center;pointer-events:auto}
+/* The play bar. The real slider lies invisibly on top, so touch, mouse, keys and screen readers all work. */
+#reel{position:relative;height:36px;margin-top:2px;pointer-events:auto}
+#reel .track{position:absolute;inset:15px 0 auto;height:6px;border-radius:3px;background:#2f4b46}
+#reel i{position:absolute;inset:0 auto 0 0;width:var(--at,0);background:var(--red);border-radius:3px}
+#reel .track b{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;background:var(--pale);border-radius:1px}
+#reel u{position:absolute;left:var(--at,0);top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--red);border:3px solid var(--lit)}
+#seek{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;touch-action:none}
+#reel.keys .track{outline:3px solid #fff;outline-offset:7px}
+#flag{position:absolute;bottom:34px;transform:translateX(-50%);width:max-content;max-width:min(330px,90vw);margin:0;background:var(--lit);color:var(--ink);padding:4px 10px;border-radius:3px;font-size:15px;line-height:1.25;pointer-events:none;z-index:2}
+#flag b{font:500 18px Jost,sans-serif}
+#film .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:auto}
 #film #pause{background:var(--red);color:#fff;min-width:112px}
 #speed{min-width:44px;text-align:center}
 #exit{margin-left:auto}
@@ -200,7 +210,34 @@ body[data-room=story] .card h2{font-size:clamp(14px,1.25vw,19px)}
   #library header{padding:12px 14px;position:static}#shelf{padding:14px}
   #wall #openLibrary{order:3;margin-top:14px}
   #film .screen{grid-template-columns:1fr;gap:4px;min-height:150px;align-content:end}#after{grid-column:1}
-  #filmTitle{left:14px;top:12px}#reel,#film .controls{left:12px;right:12px}#film button{padding:6px 11px}#film #pause{min-width:78px}
+  #filmTitle{left:14px;top:12px}#dock{padding:0 12px 10px}#reel{margin:0 10px}#film .controls{gap:6px}#film button{padding:6px 10px}#film #pause{min-width:74px}
 }
 @media(max-width:620px){.row.pair2{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.row.pair2>span{grid-column:auto;margin:0}.row.pair2 select{height:44px}.row.pair2 div{grid-column:1/-1}}
 #caption.past{opacity:.62}
+
+/* A chosen country and its nearest matches */
+#country{position:fixed;left:18px;bottom:112px;width:300px;max-height:calc(100dvh - 200px);overflow:auto;background:#142422f5;border-radius:5px;padding:12px 14px;pointer-events:auto;z-index:3}
+#country header{display:flex;justify-content:space-between;align-items:start;gap:8px}
+#country h2{font-size:22px}#country h3{font:500 17px Jost,sans-serif;margin:12px 0 4px}
+#hud #countryClose{min-width:44px;padding:0;font-size:22px;margin:-6px -6px 0 0;flex:none}
+#country dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:6px 0 0;font-size:16px}#country dd{margin:0;color:var(--glow)}
+#like{margin:0 0 10px;padding:0;list-style:none}#like li{padding:4px 0;border-bottom:1px solid #2f4b46;line-height:1.2}#like b{font-weight:500;display:block}#like span{font-size:15px;color:var(--glow)}
+#likeNote{margin:8px 0 0;font-size:15px}
+
+/* Camera and room view */
+#feed{display:none;position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.6)}
+body[data-camera] #feed{display:block}
+body[data-camera]:is([data-room=world],[data-room=story]){background:#000}
+body[data-camera]:is([data-room=control],[data-room=library]) #feed{display:none}
+#arUi{position:fixed;inset:0;z-index:20;padding:16px;display:flex;flex-direction:column;justify-content:space-between;touch-action:none}
+#arHint{margin:0;align-self:center;background:#142422e6;border-radius:4px;padding:8px 14px;max-width:560px;font-size:18px}#arHint:empty{visibility:hidden}
+#arUi div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+#arSeek{flex:1 0 100%;height:44px;touch-action:none}
+#arUi output{font:500 34px Jost,sans-serif;background:#142422e6;border-radius:4px;padding:2px 12px}
+#arUi button{min-height:48px;border:0;border-radius:4px;padding:6px 14px;background:#2f4b46;color:var(--pale)}#arUi #arPlay{background:var(--red);color:#fff;min-width:80px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:21;margin:0;width:max-content;max-width:min(460px,92vw);background:var(--lit);color:var(--ink);padding:9px 15px;border-radius:4px;white-space:pre-line}
+dialog{max-height:calc(100dvh - 24px);overflow:auto}
+dialog textarea{width:100%;font:15px/1.35 "Barlow Semi Condensed",sans-serif;border:1px solid var(--cut);border-radius:3px;padding:8px;background:#fff;color:var(--ink);resize:vertical;display:block;margin:3px 0 7px}
+dialog label{font-weight:600;display:block;margin-top:14px}dialog form{margin-top:16px}.row2{display:flex;flex-wrap:wrap;gap:8px}
+#sourceList{padding:0;list-style:none}#sourceList li{padding:7px 0;border-bottom:1px solid #b9c7ba}#sourceList b{font-weight:600}#sourceList small{font-size:15px}
+@media(max-width:1000px),(max-height:640px){.tools{width:100%;overflow-x:auto;pointer-events:auto}.tools button{flex:none}.tools :is(.enterAr,.camera){order:-1}#country{left:12px;right:12px;width:auto;bottom:100px;max-height:46dvh}}

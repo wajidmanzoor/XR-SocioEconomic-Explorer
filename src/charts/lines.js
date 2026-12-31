@@ -1,8 +1,8 @@
 // Lines: every place over time, coloured by region, with the biggest places named.
 import { countries, exact, axis, short, biggest, regionOf } from "../data.js";
-import { label, clear, segments } from "../scene.js";
-const T = AFRAME.THREE, W = 2.85, NAMED = 7;
-let H;
+import { label, clear, segments, big } from "../scene.js";
+const T = AFRAME.THREE, NAMED = 7;
+let H, W;
 export class Lines {
   size = [4.9, 2.8]; tall = 1.9; turn = [0, 0]; limits = [0.9, -0.5, 0.7];
   group = new T.Group();
@@ -15,7 +15,7 @@ export class Lines {
   }
   setup(args) {
     const { fields: [field], isos, from, to } = args;
-    this.args = args; H = this.tall;
+    this.args = args; H = this.tall; W = this.w = 4.9 - 2.05 * big;
     clear(this.group);
     Object.assign(this, { field, from, to, note: field.log ? "Each step up multiplies the value" : "" });
     const ax = (this.ax = axis(field, isos, from, to)), X = (this.X = (y) => ((y - from) / (to - from)) * W - W / 2), Y = (v) => ax.at(v) * H - H / 2;
@@ -42,8 +42,8 @@ export class Lines {
 
     const grid = [];
     for (const v of ax.ticks) { grid.push(-W / 2, Y(v), -0.02, W / 2, Y(v), -0.02); const t = label(short(field, v), { height: 0.19, align: 1 }); t.position.set(-W / 2 - 0.06, Y(v), 0); this.group.add(t); }
-    const years = to - from, gap = years > 40 ? 20 : years > 14 ? 10 : years > 6 ? 3 : 1;
-    for (let y = from; y <= to; y++) if (y === from || y === to || (y % gap === 0 && y - from >= gap * 0.6 && to - y >= gap * 0.6)) { const t = label(String(y), { height: 0.19 }); t.position.set(X(y), -H / 2 - 0.17, 0); this.group.add(t); }
+    const years = to - from, gap = years > 40 ? (big > 1 ? 30 : 20) : years > 14 ? 10 : years > 6 ? 3 : 1;
+    for (let y = from; y <= to; y++) if (y === from || y === to || (y % gap === 0 && y - from >= gap * 0.6 && to - y >= gap * 0.6)) { const t = label(String(y), { height: 0.19 }); t.position.set(X(y), -H / 2 - 0.17 * big, 0); this.group.add(t); }
     this.now = segments([0, -H / 2, 0.03, 0, H / 2, 0.03], 0xff7a5c);
     this.group.add(segments(grid, 0x3d5a54), this.mesh, this.hot, this.hotName, this.now);
     // In a film the years still to come stay covered.
@@ -55,7 +55,7 @@ export class Lines {
 
     // Names at the right, pushed apart so they never overlap.
     this.names = [...named].map((iso) => ({ iso, y: this.runs.get(iso).at(-1)[1] })).sort((a, b) => a.y - b.y);
-    const step = 0.2;
+    const step = 0.2 * big;
     for (let i = 1; i < this.names.length; i++) this.names[i].y = Math.max(this.names[i].y, this.names[i - 1].y + step);
     const over = this.names.length ? this.names.at(-1).y - H / 2 - 0.08 : 0;
     if (over > 0) for (let i = this.names.length - 1, lim = H / 2 + 0.08; i >= 0; i--) { this.names[i].y = Math.min(this.names[i].y, lim); lim = this.names[i].y - step; }
@@ -72,12 +72,12 @@ export class Lines {
       each?.(b);
     }
   }
-  setYear(year) { this.year = year; this.now.position.x = this.X(year);
+  setYear(year) { W = this.w; this.year = year; this.now.position.x = this.X(year);
     if (this.veil) { const w = W / 2 + 0.03 - this.X(year); this.veil.visible = w > 0.04; this.veil.position.set(this.X(year) + 0.012, 0, 0.06); this.veil.scale.set(Math.max(0.001, w), this.tall + 0.1, 1); }
     }
   // Nearest line to the pointer, so thin lines are easy to hit.
   pick(ray) {
-    H = this.tall;
+    H = this.tall; W = this.w;
     const plane = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(0, 0, 1).transformDirection(this.mesh.matrixWorld), this.mesh.getWorldPosition(new T.Vector3()));
     const p = ray.ray.intersectPlane(plane, new T.Vector3());
     if (!p) return null;
@@ -89,6 +89,7 @@ export class Lines {
   }
   highlight(iso) {
     const pts = iso && this.runs.get(iso);
+    W = this.w;
     this.hot.visible = this.hotName.visible = !!pts;
     this.mesh.material.opacity = pts ? 0.45 : 1;
     this.names.forEach((n) => (n.mesh.visible = !pts));

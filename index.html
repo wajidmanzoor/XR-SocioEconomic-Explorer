@@ -16,9 +16,10 @@
 </head>
 <body data-room="control">
 
+<video id="feed" playsinline muted aria-hidden="true"></video>
 <div id="stage">
-  <a-scene embedded xr-mode-ui="enabled: false" loading-screen="enabled: false" renderer="antialias: true; alpha: true">
-    <a-entity id="rig"><a-entity id="camera" camera="fov: 20; near: 0.05; far: 60" position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-entity></a-entity>
+  <a-scene embedded xr-mode-ui="enabled: false" webxr="optionalFeatures: hit-test, dom-overlay, hand-tracking; overlayElement: #arUi" loading-screen="enabled: false" renderer="antialias: true; alpha: true">
+    <a-entity id="rig"><a-entity id="camera" camera="fov: 20; near: 0.05; far: 60" position="0 0 0" wasd-controls="enabled: false"></a-entity></a-entity>
   </a-scene>
 </div>
 <div id="cards"></div>
@@ -78,12 +79,23 @@
     <nav id="tabs" aria-label="Charts"></nav>
     <span class="tools">
       <button id="tableBtn" type="button" aria-expanded="false" aria-controls="table">Table</button>
+      <button id="exportBtn" type="button">Download and cite</button>
       <button id="link" type="button">Copy link</button>
-      <button id="vr" type="button" hidden>Enter VR</button>
+      <button class="enterVr" type="button" hidden>Enter VR</button>
+      <button class="enterAr" type="button" hidden>View in your room</button>
+      <button class="camera" type="button" hidden>View through camera</button>
       <button class="aboutBtn" type="button">About</button>
     </span>
   </div>
   <aside id="table" hidden><table><thead></thead><tbody></tbody></table></aside>
+  <aside id="country" aria-live="polite" hidden>
+    <header><h2 id="countryName"></h2><button id="countryClose" type="button" aria-label="Close">×</button></header>
+    <dl id="countryFacts"></dl>
+    <h3 id="likeTitle"></h3>
+    <ol id="like"></ol>
+    <button id="compare" type="button">Compare these</button>
+    <p id="likeNote"></p>
+  </aside>
   <div class="foot">
     <p id="regionKey"></p>
     <div class="timeline">
@@ -110,28 +122,65 @@
 
 <section id="film" aria-label="Story player">
   <h1 id="filmTitle"></h1>
+  <div id="dock">
   <div class="screen">
     <output id="filmYear"></output>
-    <div class="words"><p id="caption" aria-live="polite"></p><p id="figures"></p></div>
+    <div class="words"><p id="caption" aria-live="polite"></p><a id="source" target="_blank" rel="noopener" hidden>Read about this event</a><p id="figures"></p></div>
     <div id="after" hidden>
-      <button id="explore" type="button">Explore this data</button><button id="again" type="button">Watch again</button><button id="nextStory" type="button">Next story</button>
+      <button id="explore" type="button">Explore this data</button><button id="again" type="button">Watch again</button><button id="nextStory" type="button">Next story</button><button id="sources" type="button">Sources</button>
     </div>
   </div>
-  <div id="reel" aria-hidden="true"></div>
+  <div id="reel">
+    <div class="track" aria-hidden="true"><i></i><div id="marks"></div><u></u></div>
+    <input id="seek" type="range" step="1" aria-label="Year in the story">
+    <p id="flag" aria-hidden="true" hidden></p>
+  </div>
   <div class="controls">
     <button id="pause" type="button">Pause</button>
     <button id="slower" type="button">Slower</button><output id="speed">1×</output><button id="faster" type="button">Faster</button>
-    <button id="filmVr" type="button" hidden>Watch in VR</button>
+    <button id="voice" type="button" hidden>Mute voice</button>
+    <button id="more" type="button" hidden></button>
+    <button class="enterVr" type="button" hidden>Watch in VR</button>
+    <button class="enterAr" type="button" hidden>View in your room</button>
+    <button class="camera" type="button" hidden>View through camera</button>
     <button id="exit" type="button">Exit</button>
   </div>
+  </div>
 </section>
+
+<div id="arUi" class="a-no-style" hidden>
+  <p id="arHint" role="status"></p>
+  <div><input id="arSeek" type="range" step="1" aria-label="Year"><output id="arYear"></output><button id="arPlay" type="button">Play</button><button id="arSmall" type="button">Smaller</button><button id="arBig" type="button">Bigger</button><button id="arPlace" type="button">Move</button><button id="arLeave" type="button">Leave</button></div>
+</div>
+<p id="toast" role="alert" hidden></p>
+
+<dialog id="export" aria-labelledby="hExport">
+  <h2 id="hExport">Download and cite</h2>
+  <p id="csvInfo"></p>
+  <p class="row2"><button id="csvGet" type="button">Download CSV</button><button id="csvCopy" type="button">Copy as CSV</button></p>
+  <label for="cite">Citation</label><textarea id="cite" rows="6" readonly></textarea>
+  <button id="citeCopy" type="button">Copy citation</button>
+  <label for="bib">BibTeX</label><textarea id="bib" rows="6" readonly></textarea>
+  <button id="bibCopy" type="button">Copy BibTeX</button>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<dialog id="sourceBox" aria-labelledby="sourceTitle">
+  <h2 id="sourceTitle"></h2>
+  <p>Each event links to a Wikipedia article about it. They are a starting point for reading, and a historian has not checked them.</p>
+  <ul id="sourceList"></ul>
+  <p id="sourceData"></p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 
 <dialog id="about">
   <h2>About the data</h2>
   <p>All 20 fields come from the World Bank's <a href="https://datatopics.worldbank.org/world-development-indicators/">World Development Indicators</a>, licensed CC BY 4.0. <span id="updated"></span></p>
   <p>The globe, ranking and bubbles show one year. If a country has no figure for that year, they use the latest from the five years before, and the pop-up names that year. If there is none, the country is grey or left out. Missing values are never shown as zero.</p>
   <p>Bar city shows only years that have data. Lines join points up to five years apart and break where the gap is longer.</p>
-  <p>Story captions describe events and dates. They are a draft that a historian has not checked yet. The figures under them are read from the data as the film plays. A change after an event was not necessarily caused by it.</p>
+  <p>Story captions describe events and dates. Each links to a Wikipedia article. The year of 340 of the 399 events was found in that article's title, summary or introduction; the other 59 are marked in the story's source list. A historian has not checked them yet. The figures under them are read from the data as the film plays. A change after an event was not necessarily caused by it.</p>
+  <p>Similar countries are found by comparing the fields you chose, for one year. Each field is put on the same scale (standard deviations from the average country; money and counts by ratio) and counts equally. Similar figures do not mean similar histories.</p>
+  <p>When you view charts through your camera, the picture stays on your device. This site does not record or send it.</p>
   <p>Many figures are estimates, especially for early years and poorer countries. Two things that move together do not prove that one causes the other.</p>
   <p>Country shapes are from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Borders, names and groupings follow Natural Earth and the World Bank and take no position on disputed territory. Areas the World Bank does not report on separately, such as Taiwan, are grey.</p>
   <form method="dialog"><button>Close</button></form>
