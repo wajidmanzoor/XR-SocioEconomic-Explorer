@@ -30,9 +30,8 @@ a{color:var(--glow)}
 #wall h1{font-size:clamp(25px,2vw,32px)}
 #wall p{margin:8px 0 0}
 #wall h2{font-size:17px;margin:12px 0 6px}
-#missions{display:grid;gap:6px}
-#missions button,.readout button{background:none;border:1px solid #6d8a82;border-radius:4px;padding:6px 11px;text-align:left;line-height:1.2;min-height:38px}
-#missions button:hover,.readout button:hover{background:var(--lit);color:var(--ink);border-color:var(--lit)}
+.readout button{background:none;border:1px solid #6d8a82;border-radius:4px;padding:6px 11px;text-align:left;line-height:1.2;min-height:38px}
+.readout button:hover{background:var(--lit);color:var(--ink);border-color:var(--lit)}
 .readout{overflow:hidden;align-self:start}
 #wall .readout h2{font-size:24px;margin:4px 0 0}
 #coverage{list-style:none;margin:12px 0 14px;padding:0;font-size:16px}
@@ -128,8 +127,7 @@ body[data-room=world] #hud{visibility:visible;opacity:1}
   .intro{display:contents}
   #wall h1{font-size:28px}
   #preview{order:2;height:270px;margin-top:12px}
-  .readout{order:3;overflow:visible;align-self:stretch}
-  #wall .intro h2{order:4}#missions{order:5;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .readout{order:3;margin-top:16px;overflow:visible;align-self:stretch}
   #desk{position:relative;height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:20px;padding:14px 12px 40px}
   .fields,.charts{grid-column:1/-1}.panel{overflow:visible}
   .key,.row .key,#regions .key{min-height:44px;font-size:16px}

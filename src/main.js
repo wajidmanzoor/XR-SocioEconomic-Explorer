@@ -20,16 +20,8 @@ const CHARTS = { globe: [Globe, "Globe"], city: [City, "Bars"], lines: [Lines, "
 const TITLES = { globe: "on the globe", city: "as a bar city", lines: "over time", rank: "ranking", bubble: "as bubbles, one against the other", paths: "as trails through time", globe2: "on one globe: colour and column height", mirror: "side by side for each country" };
 let loaded = new Map(), playing = 0, pinned = null, sortBy = 0;
 
-const MISSIONS = [
-  { name: "Do richer countries live longer?", go: { fields: ["NY.GDP.PCAP.PP.KD", "SP.DYN.LE00.IN"], charts: { "NY.GDP.PCAP.PP.KD": ["lines"], "SP.DYN.LE00.IN": ["lines"] }, pairs: [{ a: "NY.GDP.PCAP.PP.KD", b: "SP.DYN.LE00.IN", types: ["bubble", "globe2"] }], together: false, regions: [], countries: [], income: "", from: 1990, to: 2024, year: 1990 }, play: true },
-  { name: "How China left the countryside", go: { fields: ["SP.RUR.TOTL.ZS", "SP.DYN.TFRT.IN", "SP.DYN.LE00.IN"], charts: { "SP.RUR.TOTL.ZS": ["city"], "SP.DYN.TFRT.IN": ["lines"], "SP.DYN.LE00.IN": ["lines"] }, pairs: [{ a: "SP.RUR.TOTL.ZS", b: "SP.DYN.TFRT.IN", types: ["paths"] }], together: false, regions: [], countries: ["CHN", "IND", "IDN", "NGA", "BRA", "USA"], income: "", from: 1960, to: 2024, year: 2024 } },
-  { name: "Power and internet reach Africa", go: { fields: ["EG.ELC.ACCS.ZS", "IT.NET.USER.ZS"], charts: { "EG.ELC.ACCS.ZS": ["globe"], "IT.NET.USER.ZS": ["globe"] }, pairs: [{ a: "EG.ELC.ACCS.ZS", b: "IT.NET.USER.ZS", types: ["paths", "mirror"] }], together: false, regions: ["ssa"], countries: [], income: "", from: 2000, to: 2023, year: 2000 }, play: true },
-];
-
 /* Desk */
 function buildDesk() {
-  $("missions").append(...MISSIONS.map((m) => el("button", { type: "button", textContent: m.name, onclick: () => { set({ ...m.go, room: "world", focus: null }); if (m.play) play(true); } })));
-
   const topic = (t) => [el("h3", { textContent: t }), ...[...D.fields.values()].filter((f) => f.topic === t).map((f) => key(f.code, f.name, () => toggleField(f.code), f.note))];
   $("fields").append(...[["Economy"], ["Health", "Education"], ["People"], ["Environment", "Technology"]].map((c) => el("div", {}, ...c.flatMap(topic))));
 
