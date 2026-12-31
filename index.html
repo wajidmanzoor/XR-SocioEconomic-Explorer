@@ -1,156 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
-  <script src="https://d3js.org/d3.v6.min.js"></script>
-  <link rel="icon" href="icons8-favicon-32.png" type="image/x-icon">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Data Control Room</title>
+<meta name="claude:search" content="A control room for exploring world data in 3D. Pick up to four of 20 fields, choose regions, dates and chart types, then launch globes, bar cities, lines, rankings and a bubble space side by side. Works with mouse or touch. World Bank data, 1960 to 2025.">
+<meta name="description" content="Pick fields, regions, dates and charts, then step into the data. 217 countries, 1960 to 2025.">
+<link rel="icon" href="icons8-favicon-32.png">
+<link rel="stylesheet" href="src/style.css">
+<script defer src="vendor/aframe.min.js"></script>
+<script defer src="vendor/d3-array.min.js"></script>
+<script defer src="vendor/d3-geo.min.js"></script>
+<script defer src="vendor/topojson-client.min.js"></script>
+<script type="module" src="src/main.js"></script>
 </head>
+<body data-room="control">
 
-<body>
-
-  <a-scene vr-mode-ui="enabled: true">
-    <a-entity id="cameraRig">
-      <a-camera id="camera" position="0 4 15"></a-camera>
-    </a-entity>
+<div id="stage">
+  <a-scene embedded xr-mode-ui="enabled: false" loading-screen="enabled: false" renderer="antialias: true; alpha: true">
+    <a-entity id="rig"><a-entity id="camera" camera="fov: 20; near: 0.05; far: 60" position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-entity></a-entity>
   </a-scene>
+</div>
+<div id="cards"></div>
+<div id="tip" role="status" hidden></div>
+<p id="loading">Loading world data…</p>
 
+<header id="wall">
+  <div class="intro">
+    <h1>World data control room</h1>
+    <p>Set up fields, regions, dates and charts on the desk, then launch.</p>
+    <button id="openLibrary" type="button">Watch a story</button>
+    <h2>Or open a ready-made room</h2>
+    <div id="missions"></div>
+  </div>
+  <div id="preview" aria-hidden="true"></div>
+  <div class="readout">
+    <h2>Ready to launch</h2>
+    <p id="summary" aria-live="polite"></p>
+    <ul id="coverage"></ul>
+    <button class="aboutBtn" type="button">About the data</button>
+  </div>
+</header>
+
+<main id="desk" aria-label="Control desk">
+  <section class="panel fields" aria-labelledby="hFields">
+    <h2 id="hFields">Fields <small id="fieldCount"></small></h2>
+    <div id="fields"></div>
+  </section>
+  <section class="panel places" aria-labelledby="hPlaces">
+    <h2 id="hPlaces">Regions <small id="placeCount"></small></h2>
+    <div id="regions"></div>
+    <div class="pair">
+      <div><label for="income">Income group</label><select id="income"></select></div>
+      <div class="search"><label for="search">Add a country</label><input id="search" type="search" placeholder="Name" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="matches"><ul id="matches" role="listbox" hidden></ul></div>
+    </div>
+    <div id="chips"></div>
+  </section>
+  <section class="panel time" aria-labelledby="hTime">
+    <h2 id="hTime">Dates</h2>
+    <output id="span"></output>
+    <svg id="cover" viewBox="0 0 66 20" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <label for="from">From</label><input id="from" type="range">
+    <label for="to">To</label><input id="to" type="range">
+    <p class="hint">Bars show how many countries have data for your fields each year.</p>
+  </section>
+  <section class="panel charts" aria-labelledby="hCharts">
+    <h2 id="hCharts">Charts <small id="chartCount"></small></h2>
+    <div id="rows"></div>
+    <p id="notice" role="alert"></p>
+    <button id="launch" type="button">Launch</button>
+  </section>
+</main>
+
+<div id="hud">
+  <div class="bar">
+    <button id="back" type="button">Back to control room</button>
+    <nav id="tabs" aria-label="Charts"></nav>
+    <span class="tools">
+      <button id="tableBtn" type="button" aria-expanded="false" aria-controls="table">Table</button>
+      <button id="link" type="button">Copy link</button>
+      <button id="vr" type="button" hidden>Enter VR</button>
+      <button class="aboutBtn" type="button">About</button>
+    </span>
+  </div>
+  <aside id="table" hidden><table><thead></thead><tbody></tbody></table></aside>
+  <div class="foot">
+    <p id="regionKey"></p>
+    <div class="timeline">
+      <button id="play" type="button">Play</button>
+      <output id="hudYear"></output>
+      <label for="year" class="sr">Year</label><input id="year" type="range">
+    </div>
+  </div>
+</div>
+
+<section id="library" aria-labelledby="hLibrary">
+  <header>
+    <button id="leaveLibrary" type="button">Back to control room</button>
+    <h1 id="hLibrary">Story library</h1>
+    <p>Short films made of data. Pick one and watch how a country changed.</p>
+    <div class="find">
+      <label for="findStory" class="sr">Search stories</label><input id="findStory" type="search" placeholder="Search by country, title or event">
+      <div id="themes"></div>
+    </div>
+    <p id="found" aria-live="polite"></p>
+  </header>
+  <div id="shelf"></div>
+</section>
+
+<section id="film" aria-label="Story player">
+  <h1 id="filmTitle"></h1>
+  <div class="screen">
+    <output id="filmYear"></output>
+    <div class="words"><p id="caption" aria-live="polite"></p><p id="figures"></p></div>
+    <div id="after" hidden>
+      <button id="explore" type="button">Explore this data</button><button id="again" type="button">Watch again</button><button id="nextStory" type="button">Next story</button>
+    </div>
+  </div>
+  <div id="reel" aria-hidden="true"></div>
+  <div class="controls">
+    <button id="pause" type="button">Pause</button>
+    <button id="slower" type="button">Slower</button><output id="speed">1×</output><button id="faster" type="button">Faster</button>
+    <button id="filmVr" type="button" hidden>Watch in VR</button>
+    <button id="exit" type="button">Exit</button>
+  </div>
+</section>
+
+<dialog id="about">
+  <h2>About the data</h2>
+  <p>All 20 fields come from the World Bank's <a href="https://datatopics.worldbank.org/world-development-indicators/">World Development Indicators</a>, licensed CC BY 4.0. <span id="updated"></span></p>
+  <p>The globe, ranking and bubbles show one year. If a country has no figure for that year, they use the latest from the five years before, and the pop-up names that year. If there is none, the country is grey or left out. Missing values are never shown as zero.</p>
+  <p>Bar city shows only years that have data. Lines join points up to five years apart and break where the gap is longer.</p>
+  <p>Story captions describe events and dates. They are a draft that a historian has not checked yet. The figures under them are read from the data as the film plays. A change after an event was not necessarily caused by it.</p>
+  <p>Many figures are estimates, especially for early years and poorer countries. Two things that move together do not prove that one causes the other.</p>
+  <p>Country shapes are from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Borders, names and groupings follow Natural Earth and the World Bank and take no position on disputed territory. Areas the World Bank does not report on separately, such as Taiwan, are grey.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 </body>
-
-<script>
-  let columns;
-  let rows;
-  let dataArray;
-
-  document.addEventListener('DOMContentLoaded', () => {
-    d3.csv("Rural Population.csv").then(data => {
-      ({ columns, rows, dataArray } = processData(data));
-      createplane();
-      //create2DPlot();
-    }).catch(error => {
-      console.error('Error loading the CSV file:', error);
-    });
-
-    function processData(data) {
-      const columns = Object.keys(data[0]);
-      const rows = [];
-      const dataArray = [];
-
-      data.forEach(row => {
-        const rowName = row[columns.slice(-1)[0]];
-        rows.push(rowName);
-
-        const rowData = columns.slice(0, -1).map(colName => parseFloat(row[colName]));
-        dataArray.push(rowData);
-      });
-
-      return { columns, rows, dataArray };
-    };
-
-    function createplane(){
-      const totalRows = rows.length;
-      const rowPositions = Array.from({ length: totalRows }, (_, i) => i - (totalRows - 1) / 2);
-
-      const totalCols = columns.length;
-      const columnPositions = Array.from({ length: totalCols }, (_, i) => i - (totalCols - 1) / 2);
-
-      const columnNames = columns.slice(0, -1);
-      const rowNames = rows;
-
-      const scene = document.querySelector('a-scene');
-      const width = totalRows + 3;
-      const height = totalCols + 2;
-
-      const plane = document.createElement('a-plane');
-      plane.setAttribute("color", "#7BC8A4");
-      plane.setAttribute('position', `0 0 0`);
-      plane.setAttribute('rotation', '-90 0 0');
-      plane.setAttribute('width', `${width}`);
-      plane.setAttribute('height', `${height}`);
-      scene.appendChild(plane);
-
-      for (let i = 0; i <  totalRows; i++)
-      {
-        for (let j = 0; j < totalCols-1; j++)
-        {
-          if(i==0)
-          {
-            const columnLabelLeft = document.createElement('a-text');
-            columnLabelLeft.setAttribute('value',`${columnNames[j]}` );
-            columnLabelLeft.setAttribute("color","#000");
-            columnLabelLeft.setAttribute('position', `${-1*(width/2 - 1)} ${columnPositions[j]+0.5} 0`);
-            columnLabelLeft.setAttribute('rotation','0 0 0 ');
-            plane.appendChild(columnLabelLeft);
-
-            const columnLabelRight = document.createElement('a-text');
-            columnLabelRight.setAttribute('value',`${columnNames[j]}` );
-            columnLabelRight.setAttribute("color","#000");
-            columnLabelRight.setAttribute('position', `${width/2 - 1} ${columnPositions[j]+0.5} 0`);
-            columnLabelRight.setAttribute('rotation','0 0 0 ');
-            plane.appendChild(columnLabelRight);
-
-          };
-        };
-          const rowLabelFront = document.createElement('a-text');
-
-              rowLabelFront.setAttribute('value',`${rowNames[i]}` );
-              rowLabelFront.setAttribute("color","#000");
-              rowLabelFront.setAttribute('position', `${rowPositions[i]} ${-1*(height/2)} 0 `);
-              rowLabelFront.setAttribute('rotation','0 0 90 ');
-              rowLabelFront.setAttribute('class', "row-label");
-              plane.appendChild(rowLabelFront);
-              
-              const rowLabelBack = document.createElement('a-text');
-
-              rowLabelBack.setAttribute('value',`${rowNames[i]}` );
-              rowLabelBack.setAttribute("color","#000");
-              rowLabelBack.setAttribute('position', `${rowPositions[i]} ${height/2-1} 0 `);
-              rowLabelBack.setAttribute('rotation','0 0 90 ');
-              plane.appendChild(rowLabelBack);       
-        };
-
-      const plane1 = document.createElement('a-plane');
-      plane1.setAttribute("color", "blue");
-      plane1.setAttribute('position', `0 0 0.2`);
-      plane1.setAttribute('rotation', '0 0 0');
-      plane1.setAttribute('width', `${width-4}`);
-      plane1.setAttribute('height', `${height-4}`);
-      plane.appendChild(plane1);
-
-      const colorScheme = d3.scaleOrdinal()
-      .domain(rows) 
-      .range(d3.schemeCategory10);
-    for (let i = 0; i <  totalRows; i++) {
-      for (let j = 0; j < totalCols-1; j++) {
-
-        const bar = document.createElement("a-cylinder");
-
-        bar.setAttribute('position',`${rowPositions[i]} ${columnPositions[j]+0.5} ${dataArray[i][j]/20}`);
-        bar.setAttribute('rotation','90 0 0')
-        bar.setAttribute('radius',0.2);
-        bar.setAttribute('height',`${dataArray[i][j]/10}`);
-        bar.setAttribute('color',`${colorScheme(rowPositions[i])}`);
-        bar.setAttribute('opacity','0.7');
-        bar.setAttribute('class', `${rowNames[i]}`);
-        bar.setAttribute('visible', 'true');
-        plane1.appendChild(bar);
-      };
-    };
-
-    document.querySelectorAll('.row-label').forEach(label => {
-      label.addEventListener('click', (event) => {
-        const rowName = event.target.getAttribute('data-row');
-        document.querySelectorAll(`.${rowName}`).forEach(bar => {
-          const currentVisibility = bar.getAttribute('visible');
-          bar.setAttribute('visible', currentVisibility === 'true' ? 'false' : 'true');
-        });
-      });
-    });
-
-  };
-
-  });
-</script>
 </html>

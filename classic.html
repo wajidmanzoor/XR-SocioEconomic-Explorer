@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+  <script src="https://d3js.org/d3.v6.min.js"></script>
+  <link rel="icon" href="icons8-favicon-32.png" type="image/x-icon">
+</head>
+
+<body>
+
+  <a-scene vr-mode-ui="enabled: true" cursor="rayOrigin: mouse" raycaster="objects: .row-label">
+    <a-entity id="cameraRig">
+      <a-camera id="camera" position="0 4 15"></a-camera>
+      <a-entity laser-controls="hand: right" raycaster="objects: .row-label"></a-entity>
+    </a-entity>
+  </a-scene>
+
+</body>
+
+<script>
+  let columns;
+  let rows;
+  let dataArray;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    d3.csv("Rural Population.csv").then(data => {
+      ({ columns, rows, dataArray } = processData(data));
+      createplane();
+      //create2DPlot();
+    }).catch(error => {
+      console.error('Error loading the CSV file:', error);
+    });
+
+    function processData(data) {
+      const columns = Object.keys(data[0]);
+      const rows = [];
+      const dataArray = [];
+
+      data.forEach(row => {
+        const rowName = row[columns.slice(-1)[0]];
+        rows.push(rowName);
+
+        const rowData = columns.slice(0, -1).map(colName => parseFloat(row[colName]));
+        dataArray.push(rowData);
+      });
+
+      return { columns, rows, dataArray };
+    };
+
+    function createplane(){
+      const totalRows = rows.length;
+      const rowPositions = Array.from({ length: totalRows }, (_, i) => i - (totalRows - 1) / 2);
+
+      const totalCols = columns.length;
+      const columnPositions = Array.from({ length: totalCols }, (_, i) => i - (totalCols - 1) / 2);
+
+      const columnNames = columns.slice(0, -1);
+      const rowNames = rows;
+
+      const scene = document.querySelector('a-scene');
+      const width = totalRows + 3;
+      const height = totalCols + 2;
+
+      const plane = document.createElement('a-plane');
+      plane.setAttribute("color", "#7BC8A4");
+      plane.setAttribute('position', `0 0 0`);
+      plane.setAttribute('rotation', '-90 0 0');
+      plane.setAttribute('width', `${width}`);
+      plane.setAttribute('height', `${height}`);
+      scene.appendChild(plane);
+
+      for (let i = 0; i <  totalRows; i++)
+      {
+        for (let j = 0; j < totalCols-1; j++)
+        {
+          if(i==0)
+          {
+            const columnLabelLeft = document.createElement('a-text');
+            columnLabelLeft.setAttribute('value',`${columnNames[j]}` );
+            columnLabelLeft.setAttribute("color","#000");
+            columnLabelLeft.setAttribute('position', `${-1*(width/2 - 1)} ${columnPositions[j]+0.5} 0`);
+            columnLabelLeft.setAttribute('rotation','0 0 0 ');
+            plane.appendChild(columnLabelLeft);
+
+            const columnLabelRight = document.createElement('a-text');
+            columnLabelRight.setAttribute('value',`${columnNames[j]}` );
+            columnLabelRight.setAttribute("color","#000");
+            columnLabelRight.setAttribute('position', `${width/2 - 1} ${columnPositions[j]+0.5} 0`);
+            columnLabelRight.setAttribute('rotation','0 0 0 ');
+            plane.appendChild(columnLabelRight);
+
+          };
+        };
+          const rowLabelFront = document.createElement('a-text');
+
+              rowLabelFront.setAttribute('value',`${rowNames[i]}` );
+              rowLabelFront.setAttribute("color","#000");
+              rowLabelFront.setAttribute('position', `${rowPositions[i]} ${-1*(height/2)} 0 `);
+              rowLabelFront.setAttribute('rotation','0 0 90 ');
+              rowLabelFront.setAttribute('class', "row-label");
+              rowLabelFront.setAttribute('data-row', i);
+              // a-text can't be hit by the raycaster without a geometry
+              rowLabelFront.setAttribute('geometry', 'primitive: plane; width: 4; height: 0.8');
+              rowLabelFront.setAttribute('material', 'opacity: 0; transparent: true; depthWrite: false');
+              plane.appendChild(rowLabelFront);
+              
+              const rowLabelBack = document.createElement('a-text');
+
+              rowLabelBack.setAttribute('value',`${rowNames[i]}` );
+              rowLabelBack.setAttribute("color","#000");
+              rowLabelBack.setAttribute('position', `${rowPositions[i]} ${height/2-1} 0 `);
+              rowLabelBack.setAttribute('rotation','0 0 90 ');
+              plane.appendChild(rowLabelBack);       
+        };
+
+      const plane1 = document.createElement('a-plane');
+      plane1.setAttribute("color", "blue");
+      plane1.setAttribute('position', `0 0 0.2`);
+      plane1.setAttribute('rotation', '0 0 0');
+      plane1.setAttribute('width', `${width-4}`);
+      plane1.setAttribute('height', `${height-4}`);
+      plane.appendChild(plane1);
+
+      const colorScheme = d3.scaleOrdinal()
+      .domain(rows) 
+      .range(d3.schemeCategory10);
+    for (let i = 0; i <  totalRows; i++) {
+      for (let j = 0; j < totalCols-1; j++) {
+
+        const bar = document.createElement("a-cylinder");
+
+        bar.setAttribute('position',`${rowPositions[i]} ${columnPositions[j]+0.5} ${dataArray[i][j]/20}`);
+        bar.setAttribute('rotation','90 0 0')
+        bar.setAttribute('radius',0.2);
+        bar.setAttribute('height',`${dataArray[i][j]/10}`);
+        bar.setAttribute('color',`${colorScheme(rowPositions[i])}`);
+        bar.setAttribute('opacity','0.7');
+        bar.setAttribute('data-row', i);
+        bar.setAttribute('visible', 'true');
+        plane1.appendChild(bar);
+      };
+    };
+
+    document.querySelectorAll('.row-label').forEach(label => {
+      label.addEventListener('click', (event) => {
+        const row = label.getAttribute('data-row');
+        document.querySelectorAll(`a-cylinder[data-row="${row}"]`).forEach(bar => {
+          bar.setAttribute('visible', !bar.getAttribute('visible'));
+        });
+      });
+    });
+
+  };
+
+  });
+</script>
+</html>
