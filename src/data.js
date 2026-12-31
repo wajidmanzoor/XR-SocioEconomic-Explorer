@@ -4,7 +4,7 @@ export let fields = new Map(), countries = {}, world, updated = "";
 const loaded = new Map();
 
 async function json(path) {
-  const r = await fetch(path);
+  const r = await fetch(path + new URL(import.meta.url).search); // same version as this script, see scripts/stamp.py
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 }

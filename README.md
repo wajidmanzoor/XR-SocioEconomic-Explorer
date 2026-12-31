@@ -41,6 +41,7 @@ src/state.js           the visitor's choices, kept in the page address
 data/                  one file per field, the country list and the map
 data/stories.json      the 100 stories: one per line, events and dates only
 scripts/build_data.py  downloads the data again
+scripts/stamp.py       run after any change in src/ or data/, so browsers do not mix old and new files
 vendor/                libraries and fonts, stored here so the site has no outside dependencies
 classic.html           the original chart, with click-to-hide fixed
 ```

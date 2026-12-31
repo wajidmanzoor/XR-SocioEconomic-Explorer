@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3];
 let stories = [], now = null, desk = null, theme = "", small = () => false, tiny = () => false, drawn = false, films = [];
-export async function load() { const r = await fetch("data/stories.json"); if (!r.ok) throw new Error("stories: " + r.status); stories = await r.json(); }
+export async function load() { const r = await fetch("data/stories.json" + new URL(import.meta.url).search); if (!r.ok) throw new Error("stories: " + r.status); stories = await r.json(); }
 export const places = () => now?.places || [];
 const names = (s) => s.places.map((k) => D.countries[k].name);
 const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
