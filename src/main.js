@@ -10,6 +10,8 @@ import { Bubbles } from "./charts/bubbles.js";
 import { Paths } from "./charts/paths.js";
 import { Mirror } from "./charts/mirror.js";
 import * as Film from "./stories.js";
+import * as Xr from "./xr.js";
+import { similar, openExport } from "./research.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -50,18 +52,29 @@ function buildDesk() {
     catch { $("link").textContent = "Copy the address bar"; }
     setTimeout(() => ($("link").textContent = "Copy link"), 2500);
   };
-  if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then((yes) => ($("vr").hidden = $("filmVr").hidden = !yes)).catch(() => {});
-  $("vr").onclick = $("filmVr").onclick = () => S.sceneEl.enterVR();
-  Film.build({ small });
+  $("exportBtn").onclick = openExport;
+  $("countryClose").onclick = () => choose(null);
+  $("more").onclick = () => { page++; set({}); };
+  Film.build({ small, tiny });
+  Xr.build({
+    now: () => ({ year: state.year, from: state.from, to: state.to, playing: state.story ? Film.playing() : !!playing }),
+    toggle: () => (state.story ? Film.toggle() : play(!playing)),
+    seek: (y) => { if (y === state.year) return; if (state.story) return Film.seek(y); play(false); set({ year: y }); },
+    light: (iso) => light(iso || pinned),
+    pick: (iso) => choose(iso === pinned ? null : iso),
+    about: (iso, year = state.year) => [D.countries[iso].name, ...figures(iso, year).map(([n, v]) => `${n}: ${v}`)],
+  });
   addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || $("about").open) return;
+    if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
     if (state.room === "library") return Film.leave();
     if (state.room !== "world") return;
-    if (pinned) { pinned = null; light(null); } else if (state.focus && !small()) set({ focus: null }); else set({ room: "control", focus: null });
+    if (pinned) choose(null); else if (state.focus && !small()) set({ focus: null }); else set({ room: "control", focus: null });
   });
   search();
 }
 const small = () => innerWidth <= 1000 || innerHeight <= 640;
+const tiny = () => innerWidth <= 620 || innerHeight <= 480; // a phone: a film shows two charts at a time
+let page = 0;
 let frame = 0;
 const soon = (fn) => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fn); };
 
@@ -155,7 +168,7 @@ function wanted() {
 }
 let dressed = "";
 function drawCharts(isos) {
-  const list = wanted(), dress = [isos.join(), state.from, state.to, state.story].join("|");
+  const list = wanted(), dress = [isos.join(), state.from, state.to, state.story, S.textSize(tiny() ? 1.35 : 1)].join("|");
   // In a film the globe shows the whole world but turns to the country in the story.
   const setup = (w, fields) => ({ fields, from: state.from, to: state.to, ...(state.story ? { film: true } : {}), ...(state.story && w.type === "globe" ? { isos: Object.keys(D.countries), face: Film.places() } : { isos }) });
   for (const s of S.stations) if (!list.some((w) => w.id === s.id)) { S.removeStation(s); s.card.remove(); }
@@ -208,10 +221,14 @@ function layout() {
     area = { x: r.left, y: r.top + top, w: r.width, h: r.height };
     document.documentElement.style.setProperty("--stageH", Math.ceil(area.y + area.h) + "px");
   } else {
-    const story = !!state.story, top = story ? 58 : document.querySelector(".bar").offsetHeight + 4, foot = (story ? document.querySelector("#film .screen").parentElement.dataset.h | 0 : document.querySelector(".foot").offsetHeight) + 8;
+    const story = !!state.story, top = story ? 58 : document.querySelector(".bar").offsetHeight + 4, foot = (story ? Film.measure() : document.querySelector(".foot").offsetHeight) + 8;
     area = { x: 14, y: top, w: innerWidth - 28, h: innerHeight - top - foot };
+    if (!story && !small() && !$("country").hidden) { area.x += 312; area.w -= 312; } // the country card stands beside the charts
   }
-  const focus = !control && S.stations.find((s) => s.id === state.focus), shown = focus ? [focus] : S.stations;
+  const focus = !control && S.stations.find((s) => s.id === state.focus), pages = state.story && tiny() ? Math.ceil(n / 2) : 1;
+  page = state.story ? page % pages : 0;
+  $("more").hidden = pages === 1; $("more").textContent = "Other charts";
+  const shown = focus ? [focus] : pages > 1 ? S.stations.slice(page * 2, page * 2 + 2) : S.stations;
   // Try every number of columns and keep the one with the biggest charts.
   let best = { size: 0 };
   for (let cols = 1; cols <= shown.length; cols++) {
@@ -237,7 +254,28 @@ function drawWorld(isos) {
   $("regionKey").replaceChildren(...used.map((r) => { const s = el("span", { textContent: r.brief || r.name }); s.style.setProperty("--c", r.colour); return s; }));
   const tab = (id, text) => { const b = el("button", { type: "button", textContent: text, onclick: () => set({ focus: id }) }); press(b, state.focus === id); return b; };
   $("tabs").replaceChildren(...(small() && S.stations.length > 1 ? [tab(null, "All"), ...S.stations.map((s) => tab(s.id, s.type === "together" ? "Bubble space" : `${s.title}, ${CHARTS[s.type][1].toLowerCase()}`))] : []));
-  drawTable(isos);
+  drawTable(isos); drawCountry();
+}
+
+/* The chosen country, and those most like it in the fields on show */
+const figures = (iso, year) => state.fields.map((c) => { const f = loaded.get(c), h = D.valueAt(f, iso, year); return [h && h.y < year ? `${f.name} (${h.y})` : f.name, h ? D.format(f, h.v) : "No data"]; });
+// Place the charts, let them fill their space, then light the chosen country again: a rebuilt chart forgets it.
+function settle() { layout(); if (S.fit()) layout(); if (lit) { const k = lit; lit = null; light(k); } }
+function choose(iso) {
+  if (state.story && !iso && Film.places().length === 1) iso = Film.places()[0]; // a film keeps its own country lit
+  pinned = iso; light(iso); drawTable(); drawCountry(); settle(); if (S.inVr()) S.arrange(); }
+function drawCountry() {
+  const box = $("country");
+  box.hidden = !pinned || state.room !== "world";
+  if (box.hidden) return;
+  const name = D.countries[pinned].name, fs = state.fields.map((c) => loaded.get(c)), like = similar(pinned, fs, state.year);
+  $("countryName").textContent = `${name}, ${state.year}`;
+  $("countryFacts").replaceChildren(...figures(pinned, state.year).flatMap(([n, v]) => [el("dt", { textContent: n }), el("dd", { textContent: v })]));
+  $("likeTitle").textContent = like?.length ? "Most similar countries" : "";
+  $("like").replaceChildren(...(like || []).map((l) => el("li", { onpointerenter: () => light(l.iso), onpointerleave: () => light(pinned) }, el("b", { textContent: D.countries[l.iso].name }), el("span", { textContent: figures(l.iso, state.year).map((x) => x[1]).join(", ") }))));
+  $("compare").hidden = !like?.length;
+  $("compare").onclick = () => set({ regions: [], income: "", countries: [pinned, ...like.map((l) => l.iso)] });
+  $("likeNote").textContent = like?.length ? `Compared on ${fs.map((f) => f.name.toLowerCase().replace("co₂", "CO₂")).join(", ")}.` : "No comparison: a chosen field has no figure for this country near this year.";
 }
 
 function drawTable(isos = D.placesOf(state)) {
@@ -291,7 +329,7 @@ S.onPoint(point, (found, e) => {
   const hit = found?.hit;
   if (hit?.name) { found.station.chart.toggle(hit.name); found.station.chart.setup({ fields: [loaded.get(found.station.codes[0])], isos: D.placesOf(state), from: state.from, to: state.to }); found.station.chart.setYear(state.year); lit = null; }
   else if (state.room === "control") { if (hit) toggleCountry(hit.iso); }
-  else { pinned = hit && hit.iso !== pinned ? hit.iso : null; drawTable(); }
+  else { choose(hit && hit.iso !== pinned ? hit.iso : null); }
   point(found, e);
 });
 
@@ -299,6 +337,7 @@ S.onPoint(point, (found, e) => {
 let turn = 0;
 onChange(async (before) => {
   const mine = ++turn;
+  if (state.story !== before.story) page = 0;
   if (state.room !== before.room) {
     tip({}); pinned = null; light(null);
     if (state.room === "control") { play(false); $("table").hidden = true; }
@@ -318,18 +357,16 @@ onChange(async (before) => {
   const none = "No country matches that region and income group. Change one of them.";
   if (!isos.length) { $("notice").textContent = none; return; }
   if ($("notice").textContent === none) $("notice").textContent = "";
-  if (state.story) Film.measure();
   drawCharts(isos); drawCards(isos); if (!state.story) drawWorld(isos);
-  layout();
-  if (S.fit()) layout();
-  if (lit) { const k = lit; lit = null; light(k); }
+  settle();
+  if (S.inVr()) S.arrange();
   if (["room", "focus", "regions", "countries", "income"].some((k) => state[k] !== before[k])) S.reset();
   if (state.story) { const only = Film.places(); pinned = only.length === 1 ? only[0] : null; if (lit !== pinned) light(pinned); }
 });
 
 try {
   await Promise.all([D.loadBase(), document.fonts?.load('500 56px "Barlow Semi Condensed"').catch(() => {})]);
-  await Promise.all([D.loadPeople(), S.ready(() => { layout(); if (S.fit()) layout(); })]);
+  await Promise.all([D.loadPeople(), S.ready(() => { settle(); })]);
   await Film.load();
   Object.assign(state, readAddress(D));
   buildDesk();

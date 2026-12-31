@@ -16,6 +16,7 @@ export function ready(resized) {
       sceneEl.object3D.add(world, new T.HemisphereLight(0xffffff, 0x8fa39c, 2), sun);
       AFRAME.registerComponent("stage-loop", { tick });
       sceneEl.setAttribute("stage-loop", "");
+      sceneEl.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // sharper than this only slows phones down
       ok();
     };
     sceneEl.hasLoaded ? go() : sceneEl.addEventListener("loaded", go, { once: true });
@@ -24,7 +25,7 @@ export function ready(resized) {
 
 // A station holds one chart. cell is its rectangle on the stage, in pixels.
 export function addStation(id, chart, title) {
-  const holder = new T.Group(), pivot = new T.Group(), sign = label(title, { height: 0.2 });
+  const holder = new T.Group(), pivot = new T.Group(), sign = label(title, { height: 0.2, fixed: true });
   sign.position.y = chart.size[1] / 2 + 0.25; sign.visible = false;
   pivot.add(chart.group); holder.add(pivot, sign); world.add(holder);
   const s = { id, chart, holder, pivot, sign, cell: null, zoom: 1, yaw: chart.turn[0], pitch: chart.turn[1], y: chart.turn[0], p: chart.turn[1], z: 1, fresh: true };
@@ -115,7 +116,7 @@ stage.addEventListener("pointermove", (e) => {
 const up = (e) => { if (touches.delete(e.pointerId) && e.type === "pointerup" && moved <= 4) click(pickAt(e), e); };
 stage.addEventListener("pointerup", up);
 stage.addEventListener("pointercancel", up);
-stage.addEventListener("pointerleave", (e) => hover(null, e));
+stage.addEventListener("pointerleave", (e) => { if (queued) queued = () => {}; hover(null, e); }); // drop a late hover, or its pop-up would stay
 let queued = null;
 function later(fn) { if (!queued) requestAnimationFrame(() => { const f = queued; queued = null; f(); }); queued = fn; }
 const zoom = (s, f) => { s.zoom = Math.max(0.6, Math.min(s.chart.wide ? 5 : 3, s.zoom * f)); };
@@ -127,43 +128,54 @@ stage.addEventListener("wheel", (e) => {
 export const fit = () => stations.filter((s) => s.cell && s.chart.reshape?.(s.cell.h / s.cell.w)).length > 0;
 export const reset = () => stations.forEach((s) => { s.zoom = 1; [s.yaw, s.pitch] = s.chart.turn; });
 
-// In a headset, a film's caption hangs above the charts.
-let sign = null;
+// In a headset, a film's caption hangs above the charts. On a phone the page's own text shows it.
+let sign = null, table = false, xr = () => {};
+export let said = "";
 export function caption(text) {
+  said = text;
   if (sign) { world.remove(sign); clear(sign); sign = null; }
-  if (!vr || !text) return;
+  if (!vr || !text || table) return;
   sign = new T.Group();
   const lines = text.split(" ").reduce((l, word) => { if ((l.at(-1) + word).length > 58) l.push(""); l[l.length - 1] += word + " "; return l; }, [""]);
-  lines.forEach((t, i) => { const m = label(t.trim(), { height: 0.13 }); m.position.y = (lines.length - i) * 0.15; sign.add(m); });
+  lines.forEach((t, i) => { const m = label(t.trim(), { height: 0.13, fixed: true }); m.position.y = (lines.length - i) * 0.15; sign.add(m); });
   sign.position.set(0, 2.15, -2.6);
   world.add(sign);
 }
 export const inVr = () => vr;
+export const onXr = (fn) => (xr = fn);
 
 // Headset: charts stand in an arc around the visitor at chest height.
+// Phone: they stand on a table in up to two rows, each one unit wide; xr.js sets the size of the whole table.
+export function arrange(onTable = table) {
+  table = onTable;
+  const step = Math.min(0.75, 5 / stations.length), cols = stations.length > 3 ? Math.ceil(stations.length / 2) : stations.length;
+  stations.forEach((s, i) => {
+    const a = (i - (stations.length - 1) / 2) * step, row = Math.floor(i / cols), inRow = Math.min(cols, stations.length - row * cols);
+    s.holder.visible = true;
+    if (table) { s.holder.position.set(((i % cols) - (inRow - 1) / 2) * 1.08, 0.42 + (row === 0 && stations.length > cols ? 0.95 : 0), 0); s.holder.rotation.set(0, 0, 0); s.holder.scale.setScalar(1 / Math.max(...s.chart.size)); }
+    else { s.holder.position.set(Math.sin(a) * 2.3, 1.35, -Math.cos(a) * 2.3); s.holder.rotation.set(0, -a, 0); s.holder.scale.setScalar(1.25 / Math.max(...s.chart.size)); }
+  });
+}
 sceneEl.addEventListener("enter-vr", () => {
   vr = true;
-  camEl.setAttribute("look-controls", "enabled", true);
   rig.object3D.position.set(0, 0, 0); rig.object3D.rotation.set(0, 0, 0);
-  const step = Math.min(0.75, 5 / stations.length);
-  stations.forEach((s, i) => {
-    const a = (i - (stations.length - 1) / 2) * step;
-    s.holder.visible = true;
-    s.holder.position.set(Math.sin(a) * 2.3, 1.35, -Math.cos(a) * 2.3);
-    s.holder.rotation.set(0, -a, 0);
-    s.holder.scale.setScalar(1.25 / Math.max(...s.chart.size));
-  });
+  arrange(sceneEl.is("ar-mode") && !!sceneEl.xrSession?.domOverlayState);
+  xr(true); caption(said);
 });
 sceneEl.addEventListener("exit-vr", () => {
-  vr = false; w = 0; caption("");
-  camEl.setAttribute("look-controls", "enabled", false);
-  camEl.object3D.position.set(0, 0, 0); camEl.object3D.rotation.set(0, 0, 0);
+  const words = said;
+  vr = false; w = 0; caption(""); said = words; table = false; xr(false);
+  for (const o of [camEl.object3D, sceneEl.camera]) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); }
   stations.forEach((s) => (s.fresh = true));
 });
 
 /* Text in the scene */
 const FONT = '"Barlow Semi Condensed","Arial Narrow",sans-serif';
-export function label(text, { colour = "#e6eee4", height = 0.1, align = 0 } = {}) {
+// On a phone each chart is small, so its axis text is drawn bigger. Text that has to fit a row stays fixed.
+export let big = 1;
+export const textSize = (n) => (big = n);
+export function label(text, { colour = "#e6eee4", height = 0.1, align = 0, fixed = false } = {}) {
+  if (!fixed) height *= big;
   const c = document.createElement("canvas"), g = c.getContext("2d"), size = 56;
   const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false }));
   m.geometry.translate(-align / 2, 0, 0); // align: -1 grows to the right, 1 grows to the left

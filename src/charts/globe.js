@@ -1,5 +1,6 @@
 // Globe: countries coloured by value in one year, with a column on each.
 import { world as shapes, countries, valueAt, scales, colour, MISSING } from "../data.js";
+import { big } from "../scene.js";
 const T = AFRAME.THREE, TALL = 0.36, W = 4096, H = 2048;
 let paths, others = [], outline, feats = [], at = {}, order;
 
@@ -31,7 +32,7 @@ export class Globe {
   constructor() {
     prepare();
     this.group = new T.Group();
-    this.canvas = Object.assign(document.createElement("canvas"), { width: 2048, height: 1024 });
+    this.canvas = Object.assign(document.createElement("canvas"), { width: big > 1 ? 1536 : 2048, height: big > 1 ? 768 : 1024 });
     this.g = this.canvas.getContext("2d");
     this.g.scale(this.canvas.width / W, this.canvas.height / H);
     this.texture = Object.assign(new T.CanvasTexture(this.canvas), { colorSpace: T.SRGBColorSpace, anisotropy: 8 });

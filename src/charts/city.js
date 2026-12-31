@@ -43,7 +43,7 @@ export class City {
     this.group.add(this.now);
 
     this.names = row.map((iso, n) => {
-      const a = Math.PI / 2.6, t = label(countries[iso].name, { height: Math.min(0.2, dx * 0.8), align: 1, colour: this.hidden.has(iso) ? "#7f9690" : "#fff0bd" });
+      const a = Math.PI / 2.6, t = label(countries[iso].name, { fixed: true, height: Math.min(0.2, dx * 0.8), align: 1, colour: this.hidden.has(iso) ? "#7f9690" : "#fff0bd" });
       t.rotation.set(-Math.PI / 2, 0, a);
       t.position.set(X(n) + 0.03, 0, D / 2 + 0.12);
       t.userData.iso = iso; this.group.add(t);

@@ -19,7 +19,7 @@ export class Mirror {
     this.scales = fields.map((f) => scales(f, this.isos, from, to));
     this.note = `Sorted by ${fields[0].name.toLowerCase()}.${all.length > MOST ? ` The ${MOST} most populous of ${all.length} places.` : ""}`;
     this.step = this.tall / Math.max(4, this.isos.length); this.first = true;
-    [[-1, LEFT], [1, RIGHT]].forEach(([d, colour], i) => { const t = label(fields[i].name, { height: 0.21, colour, align: -d }); t.position.set(d * GAP, this.tall / 2 + 0.12, 0); this.group.add(t); });
+    [[-1, LEFT], [1, RIGHT]].forEach(([d, colour], i) => { const t = label(fields[i].name, { height: 0.21, colour, align: -d, fixed: true }); t.position.set(d * GAP, this.tall / 2 + 0.12, 0); this.group.add(t); });
     this.group.position.y = -0.1;
   }
   setYear(year) {
@@ -31,11 +31,11 @@ export class Mirror {
       const y = this.tall / 2 - (i + 0.5) * this.step - 0.08;
       if (!r) {
         r = { box: new T.Group(), y, w: [0, 0], bars: [], vals: [] };
-        const name = label(countries[iso].name, { height: h }); if (name.scale.x > GAP * 1.9) name.scale.multiplyScalar((GAP * 1.9) / name.scale.x);
+        const name = label(countries[iso].name, { height: h, fixed: true }); if (name.scale.x > GAP * 1.9) name.scale.multiplyScalar((GAP * 1.9) / name.scale.x);
         r.box.add(name);
         [-1, 1].forEach((d, k) => {
           const bar = new T.Mesh(new T.BoxGeometry(1, 1, 0.12).translate(d / 2, 0, 0), new T.MeshLambertMaterial()); bar.scale.y = this.step * 0.7; bar.position.x = d * GAP; bar.userData.iso = iso;
-          const val = label(" ", { height: h * 0.92, align: -d, colour: "#fff0bd" }); r.box.add(bar, val); r.bars.push(bar); r.vals.push(val);
+          const val = label(" ", { fixed: true, height: h * 0.92, align: -d, colour: "#fff0bd" }); r.box.add(bar, val); r.bars.push(bar); r.vals.push(val);
         });
         name.userData.iso = iso; r.name = name; this.group.add(r.box); this.rows.set(iso, r);
       }
